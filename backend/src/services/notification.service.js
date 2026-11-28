@@ -3,7 +3,7 @@ const Notification = require('../models/notification.model');
 const PushToken = require('../models/pushToken.model');
 const User = require('../models/user.model');
 const Conversation = require('../models/conversation.model');
-const AppError = require('../utils/AppError');
+const AppError = require('../utils/appError');
 const {
   emitNotificationToUser,
   broadcastUnreadCount,
