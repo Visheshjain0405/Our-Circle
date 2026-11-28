@@ -1,0 +1,70 @@
+# Dependencies
+node_modules/
+*/node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+
+# Environment variables & secrets (CRITICAL: Do NOT commit secrets)
+.env
+.env.*
+!.env.example
+*.env
+backend/.env
+frontend/.env
+*.pem
+*.key
+*.cert
+google-services.json
+GoogleService-Info.plist
+
+# Expo & Build outputs
+.expo/
+*/.expo/
+dist/
+*/dist/
+web-build/
+*/web-build/
+.eas/
+*/.eas/
+
+# Native builds & keystores
+ios/
+android/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+.kotlin
+.gradle
+build/
+*/build/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+*.log
+
+# Testing & Coverage
+coverage/
+*/coverage/
+.nyc_output/
+
+# macOS & OS artifacts
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDEs & Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
