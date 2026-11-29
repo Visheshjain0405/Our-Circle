@@ -43,6 +43,7 @@
       ]
     ],
     "extra": {
+      "apiUrl": "https://our-circle.onrender.com",
       "router": {
         "asyncRoutes": {
           "web": true

@@ -8,19 +8,16 @@ import {
 } from './tokenStorage';
 import { socketService } from './socket';
 
+const DEFAULT_API_URL = 'https://our-circle.onrender.com';
+
 export const getApiBaseUrl = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL.replace(/\/+$/, '');
   }
-  const hostUri = Constants.expoConfig?.hostUri;
-  if (hostUri) {
-    const ip = hostUri.split(':')[0];
-    return `http://${ip}:5050`;
+  if (Constants.expoConfig?.extra?.apiUrl) {
+    return Constants.expoConfig.extra.apiUrl.replace(/\/+$/, '');
   }
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:5050';
-  }
-  return 'http://localhost:5050';
+  return DEFAULT_API_URL;
 };
 
 let onUnauthorizedCallback = null;
