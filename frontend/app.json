@@ -12,6 +12,7 @@
       "bundleIdentifier": "com.ourcircle.app"
     },
     "android": {
+      "package": "com.ourcircle.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
