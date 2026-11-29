@@ -23,6 +23,15 @@ const env = {
   B2_PRESIGNED_URL_EXPIRY: process.env.B2_PRESIGNED_URL_EXPIRY
     ? parseInt(process.env.B2_PRESIGNED_URL_EXPIRY, 10)
     : 300,
+
+  // Web Push (VAPID)
+  VAPID_PUBLIC_KEY:
+    process.env.VAPID_PUBLIC_KEY ||
+    'BFFN4SJSOres-eVsRQq6LLq-Zsqq1edBgB60zIBEMmlssGabbGzGP3leEO5PTWz-IEVkR-VXowzuL3Fpv0Rb6TQ',
+  VAPID_PRIVATE_KEY:
+    process.env.VAPID_PRIVATE_KEY ||
+    'uGEv2n7Agh0kOQKPd_yeLEKzYxCRB1nSgkb1QTMlgb8',
+  VAPID_SUBJECT: process.env.VAPID_SUBJECT || 'mailto:support@ourcircle.app',
 };
 
 module.exports = env;

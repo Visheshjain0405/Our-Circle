@@ -1,13 +1,29 @@
 const mongoose = require('mongoose');
+const webpush = require('web-push');
 const Notification = require('../models/notification.model');
 const PushToken = require('../models/pushToken.model');
+const WebPushSubscription = require('../models/webPushSubscription.model');
 const User = require('../models/user.model');
 const Conversation = require('../models/conversation.model');
 const AppError = require('../utils/appError');
+const env = require('../config/env');
 const {
   emitNotificationToUser,
   broadcastUnreadCount,
 } = require('../socket/handlers/notification.handler');
+
+// Configure VAPID details for Web Push
+if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
+  try {
+    webpush.setVapidDetails(
+      env.VAPID_SUBJECT,
+      env.VAPID_PUBLIC_KEY,
+      env.VAPID_PRIVATE_KEY
+    );
+  } catch (err) {
+    console.warn('[NotificationService] Failed to initialize VAPID details:', err.message);
+  }
+}
 
 class NotificationService {
   /**
@@ -140,22 +156,78 @@ class NotificationService {
         isActive: true,
       }).select('expoPushToken');
 
-      if (activeTokens.length === 0) return;
+      if (activeTokens.length > 0) {
+        const pushMessages = activeTokens.map((t) => ({
+          to: t.expoPushToken,
+          sound: 'default',
+          title,
+          body,
+          data: {
+            type,
+            ...data,
+          },
+        }));
 
-      const pushMessages = activeTokens.map((t) => ({
-        to: t.expoPushToken,
-        sound: 'default',
+        await this.sendExpoPushNotifications(pushMessages);
+      }
+
+      // Dispatch Web Push to active browser PWA subscriptions
+      await this.sendWebPushNotifications({ recipientId, type, title, body, data });
+    } catch (err) {
+      console.warn(`[PushService] Error in dispatchPushToUser for ${recipientId}:`, err.message);
+    }
+  }
+
+  /**
+   * Safe helper to send Web Push notifications via web-push library
+   */
+  async sendWebPushNotifications({ recipientId, type, title, body, data = {} }) {
+    try {
+      const activeSubs = await WebPushSubscription.find({
+        userId: recipientId,
+        isActive: true,
+      });
+
+      if (!activeSubs || activeSubs.length === 0) return;
+
+      const payload = JSON.stringify({
         title,
         body,
+        icon: '/icons/icon-192x192.png',
+        badge: '/icons/badge-72x72.png',
         data: {
           type,
           ...data,
+          url: data.destination ? `/${data.destination}` : '/',
         },
-      }));
+      });
 
-      await this.sendExpoPushNotifications(pushMessages);
+      const promises = activeSubs.map(async (sub) => {
+        try {
+          const pushSubscription = {
+            endpoint: sub.endpoint,
+            keys: {
+              p256dh: sub.p256dh,
+              auth: sub.auth,
+            },
+          };
+          await webpush.sendNotification(pushSubscription, payload);
+        } catch (err) {
+          if (err.statusCode === 404 || err.statusCode === 410) {
+            // Subscription has expired or user unsubscribed
+            await WebPushSubscription.updateOne(
+              { _id: sub._id },
+              { $set: { isActive: false } }
+            ).catch(() => {});
+          } else {
+            console.warn(`[WebPush] Push notification failed for sub ${sub._id}:`, err.message);
+          }
+        }
+      });
+
+      await Promise.allSettled(promises);
     } catch (err) {
-      console.warn(`[PushService] Error in dispatchPushToUser for ${recipientId}:`, err.message);
+      console.warn(`[WebPush] Error in sendWebPushNotifications for ${recipientId}:`, err.message);
     }
   }
 
@@ -558,6 +630,70 @@ class NotificationService {
     await user.save();
 
     return user.notificationPreferences;
+  }
+
+  /**
+   * Returns public VAPID key for Web Push subscription
+   */
+  getVapidPublicKey() {
+    return env.VAPID_PUBLIC_KEY;
+  }
+
+  /**
+   * Registers or updates a browser Web Push subscription
+   */
+  async registerWebPushSubscription({ userId, endpoint, keys, platform = 'unknown' }) {
+    if (!endpoint || typeof endpoint !== 'string') {
+      throw new AppError('Valid push subscription endpoint is required.', 400);
+    }
+    if (!keys || !keys.p256dh || !keys.auth) {
+      throw new AppError('Subscription keys (p256dh and auth) are required.', 400);
+    }
+
+    const trimmedEndpoint = endpoint.trim();
+
+    // Prevent cross-account notification leakage: Deactivate any previous user record with this endpoint
+    await WebPushSubscription.updateMany(
+      { endpoint: trimmedEndpoint, userId: { $ne: userId } },
+      { $set: { isActive: false } }
+    );
+
+    const subscription = await WebPushSubscription.findOneAndUpdate(
+      { userId, endpoint: trimmedEndpoint },
+      {
+        $set: {
+          p256dh: String(keys.p256dh).trim(),
+          auth: String(keys.auth).trim(),
+          platform: ['ios', 'android', 'desktop', 'unknown'].includes(platform) ? platform : 'unknown',
+          isActive: true,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    return {
+      success: true,
+      data: subscription,
+    };
+  }
+
+  /**
+   * Deactivates a browser Web Push subscription on logout or permission revoke
+   */
+  async deactivateWebPushSubscription({ userId, endpoint }) {
+    if (!endpoint) {
+      throw new AppError('Push subscription endpoint is required.', 400);
+    }
+
+    await WebPushSubscription.updateMany(
+      { userId, endpoint: endpoint.trim() },
+      { $set: { isActive: false } }
+    );
+
+    return {
+      success: true,
+      message: 'Web push subscription deactivated successfully.',
+    };
   }
 }
 

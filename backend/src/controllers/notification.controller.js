@@ -114,6 +114,36 @@ const updatePreferences = asyncHandler(async (req, res) => {
   });
 });
 
+const getVapidKey = asyncHandler(async (req, res) => {
+  const publicKey = notificationService.getVapidPublicKey();
+  res.status(200).json({
+    success: true,
+    data: { publicKey },
+  });
+});
+
+const subscribeWebPush = asyncHandler(async (req, res) => {
+  const { endpoint, keys, platform } = req.body;
+  const result = await notificationService.registerWebPushSubscription({
+    userId: req.user._id,
+    endpoint,
+    keys,
+    platform,
+  });
+
+  res.status(200).json(result);
+});
+
+const unsubscribeWebPush = asyncHandler(async (req, res) => {
+  const endpoint = req.body?.endpoint || req.query?.endpoint;
+  const result = await notificationService.deactivateWebPushSubscription({
+    userId: req.user._id,
+    endpoint,
+  });
+
+  res.status(200).json(result);
+});
+
 module.exports = {
   getNotifications,
   getUnreadCount,
@@ -124,4 +154,7 @@ module.exports = {
   deactivatePushToken,
   getPreferences,
   updatePreferences,
+  getVapidKey,
+  subscribeWebPush,
+  unsubscribeWebPush,
 };

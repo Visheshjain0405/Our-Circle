@@ -18,6 +18,11 @@ router.patch('/:notificationId/read', notificationController.markAsRead);
 router.post('/push-token', notificationController.registerPushToken);
 router.delete('/push-token', notificationController.deactivatePushToken);
 
+// Web Push subscription and VAPID key routes (placed before /:notificationId)
+router.get('/web-push/vapid-key', notificationController.getVapidKey);
+router.post('/web-push/subscribe', notificationController.subscribeWebPush);
+router.delete('/web-push/unsubscribe', notificationController.unsubscribeWebPush);
+
 // Single notification deletion
 router.delete('/:notificationId', notificationController.deleteNotification);
 

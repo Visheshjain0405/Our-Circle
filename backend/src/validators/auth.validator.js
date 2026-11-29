@@ -31,11 +31,11 @@ const loginSchema = z.object({
 });
 
 const refreshSchema = z.object({
-  body: z.object({
-    refreshToken: z
-      .string({ required_error: 'Refresh token is required' })
-      .min(1, 'Refresh token cannot be empty'),
-  }),
+  body: z
+    .object({
+      refreshToken: z.string().min(1, 'Refresh token cannot be empty').optional(),
+    })
+    .optional(),
 });
 
 const logoutSchema = z.object({

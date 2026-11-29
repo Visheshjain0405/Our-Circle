@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
 
 const env = require('./config/env');
 const routes = require('./routes');
@@ -23,6 +24,9 @@ app.use(
 
 // JSON body parser with size limit
 app.use(express.json({ limit: '10kb' }));
+
+// Cookie parser for secure web session refresh tokens
+app.use(cookieParser());
 
 // Apply rate limiting to all requests in production / non-test
 if (env.NODE_ENV !== 'test') {
