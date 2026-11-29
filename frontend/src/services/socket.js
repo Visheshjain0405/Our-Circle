@@ -1,5 +1,5 @@
 import { io } from 'socket.io-client';
-import { getApiBaseUrl } from './api';
+import { getApiBaseUrl } from './apiUrl';
 import { getAccessToken } from './tokenStorage';
 
 class SocketService {

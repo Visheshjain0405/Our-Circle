@@ -7,18 +7,9 @@ import {
   clearAuthStorage,
 } from './tokenStorage';
 import { socketService } from './socket';
+import { getApiBaseUrl } from './apiUrl';
 
-const DEFAULT_API_URL = 'https://our-circle.onrender.com';
-
-export const getApiBaseUrl = () => {
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL.replace(/\/+$/, '');
-  }
-  if (Constants.expoConfig?.extra?.apiUrl) {
-    return Constants.expoConfig.extra.apiUrl.replace(/\/+$/, '');
-  }
-  return DEFAULT_API_URL;
-};
+export { getApiBaseUrl };
 
 let onUnauthorizedCallback = null;
 let isRefreshing = false;
