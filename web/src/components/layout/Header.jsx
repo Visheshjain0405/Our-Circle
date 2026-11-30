@@ -9,12 +9,25 @@ export function Header({
   title,
   showBack = false,
   backTo = -1,
+  onBack,
   rightAction,
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const { unreadCount } = useNotifications();
+
+  const handleBack = () => {
+    if (typeof onBack === 'function') {
+      onBack();
+    } else if (typeof backTo === 'function') {
+      backTo();
+    } else if (typeof backTo === 'string' || typeof backTo === 'number') {
+      navigate(backTo);
+    } else {
+      navigate(-1);
+    }
+  };
 
   const isHome = location.pathname === '/';
 
@@ -31,7 +44,7 @@ export function Header({
         {showBack ? (
           <div className="flex items-center gap-3">
             <button
-              onClick={() => (typeof backTo === 'number' ? navigate(backTo) : navigate(backTo))}
+              onClick={handleBack}
               className="w-9 h-9 rounded-full bg-white border border-circle-border-subtle flex items-center justify-center text-circle-text-primary hover:bg-circle-background active:scale-95 transition-all shadow-sm"
               aria-label="Go back"
             >

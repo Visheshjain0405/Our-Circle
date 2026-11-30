@@ -275,6 +275,7 @@ export function Gallery() {
       <Header
         title={selectedAlbum ? selectedAlbum.name : 'Shared Gallery'}
         showBack={!!selectedAlbum}
+        onBack={() => setSelectedAlbum(null)}
         backTo={() => setSelectedAlbum(null)}
         rightAction={
           !selectedAlbum ? (
