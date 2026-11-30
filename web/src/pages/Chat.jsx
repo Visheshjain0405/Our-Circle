@@ -314,9 +314,11 @@ export function Chat() {
   const activeTyping = conversation?._id ? typingUsers[conversation._id.toString()] || [] : [];
 
   return (
-    <div className="flex-1 flex flex-col h-screen h-[100dvh]">
+    <div className="flex-1 flex flex-col h-[calc(100dvh-4rem-env(safe-area-inset-bottom,0px))]">
       <Header
         title={conversation?.name || 'Our Circle Chat'}
+        showBack
+        backTo="/"
         rightAction={
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-circle-border-subtle text-xs font-semibold text-circle-text-primary shadow-sm">
             <span

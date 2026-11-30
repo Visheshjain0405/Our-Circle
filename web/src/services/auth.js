@@ -1,43 +1,68 @@
-import { api, setAccessToken, clearAccessToken } from './api';
+import { api } from './api';
+import { tokenStorage } from './tokenStorage';
 
 export const authService = {
   async signup({ name, email, password }) {
     const res = await api.post('/api/v1/auth/signup', { name, email, password });
-    if (res.data?.tokens?.accessToken) {
-      setAccessToken(res.data.tokens.accessToken);
+    const data = res.data || res;
+    const user = data.user;
+    const tokens = data.tokens;
+    if (tokens?.accessToken) {
+      tokenStorage.setTokens(tokens.accessToken, tokens.refreshToken);
     }
-    return res.data;
+    if (user) {
+      tokenStorage.setUserData(user);
+    }
+    return data;
   },
 
   async login({ email, password }) {
     const res = await api.post('/api/v1/auth/login', { email, password });
-    if (res.data?.tokens?.accessToken) {
-      setAccessToken(res.data.tokens.accessToken);
+    const data = res.data || res;
+    const user = data.user;
+    const tokens = data.tokens;
+    if (tokens?.accessToken) {
+      tokenStorage.setTokens(tokens.accessToken, tokens.refreshToken);
     }
-    return res.data;
+    if (user) {
+      tokenStorage.setUserData(user);
+    }
+    return data;
   },
 
   async getMe() {
     const res = await api.get('/api/v1/auth/me');
-    return res.data?.user;
+    const user = res.data?.user || res.user;
+    if (user) {
+      tokenStorage.setUserData(user);
+    }
+    return user;
   },
 
   async refreshToken() {
-    const res = await api.post('/api/v1/auth/refresh');
-    const newAccessToken = res.data?.tokens?.accessToken;
+    const currentRefreshToken = tokenStorage.getRefreshToken();
+    const res = await api.post('/api/v1/auth/refresh', {
+      refreshToken: currentRefreshToken || undefined,
+    });
+    const tokens = res.data?.tokens || res.tokens;
+    const newAccessToken = tokens?.accessToken;
+    const newRefreshToken = tokens?.refreshToken || currentRefreshToken;
     if (newAccessToken) {
-      setAccessToken(newAccessToken);
+      tokenStorage.setTokens(newAccessToken, newRefreshToken);
     }
     return newAccessToken;
   },
 
   async logout() {
+    const currentRefreshToken = tokenStorage.getRefreshToken();
     try {
-      await api.post('/api/v1/auth/logout');
+      await api.post('/api/v1/auth/logout', {
+        refreshToken: currentRefreshToken || undefined,
+      });
     } catch (err) {
       // Safe cleanup even if network fails
     } finally {
-      clearAccessToken();
+      tokenStorage.clearAuthStorage();
     }
   },
 

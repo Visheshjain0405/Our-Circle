@@ -87,21 +87,10 @@ export function App() {
                 }
               >
                 <Route index element={<Home />} />
+                <Route path="chat" element={<Chat />} />
                 <Route path="gallery" element={<Gallery />} />
                 <Route path="profile" element={<Profile />} />
                 <Route path="notifications" element={<Notifications />} />
-              </Route>
-
-              {/* Chat Screen (hides bottom navigation to maximize conversation space) */}
-              <Route
-                path="/chat"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout hideBottomNav />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<Chat />} />
               </Route>
 
               {/* Fallback */}

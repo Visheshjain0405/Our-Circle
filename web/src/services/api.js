@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { tokenStorage } from './tokenStorage';
 
 const DEFAULT_API_URL = 'https://our-circle.onrender.com';
 
@@ -7,20 +8,18 @@ export const getApiBaseUrl = () => {
   return url.replace(/\/+$/, '');
 };
 
-// In-memory access token storage (Security: Never in localStorage)
-let inMemoryAccessToken = null;
 let onUnauthorizedCallback = null;
 let isRefreshing = false;
 let failedQueue = [];
 
-export const getAccessToken = () => inMemoryAccessToken;
+export const getAccessToken = () => tokenStorage.getAccessToken();
 
 export const setAccessToken = (token) => {
-  inMemoryAccessToken = token;
+  tokenStorage.setTokens(token, tokenStorage.getRefreshToken());
 };
 
 export const clearAccessToken = () => {
-  inMemoryAccessToken = null;
+  tokenStorage.clearAuthStorage();
 };
 
 export const setOnUnauthorized = (callback) => {
@@ -40,18 +39,19 @@ const processQueue = (error, token = null) => {
 
 export const api = axios.create({
   baseURL: getApiBaseUrl(),
-  withCredentials: true, // Sends and receives secure HttpOnly cookies
+  withCredentials: true, // Sends and receives secure HttpOnly cookies where supported
   headers: {
     'Content-Type': 'application/json',
   },
   timeout: 15000,
 });
 
-// Request interceptor: attach in-memory Bearer token
+// Request interceptor: attach Bearer token
 api.interceptors.request.use(
   (config) => {
-    if (inMemoryAccessToken && !config.headers.Authorization) {
-      config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
+    const token = tokenStorage.getAccessToken();
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
@@ -72,6 +72,15 @@ api.interceptors.response.use(
       !originalRequest.url?.includes('/auth/signup') &&
       !originalRequest.url?.includes('/auth/refresh')
     ) {
+      const refreshToken = tokenStorage.getRefreshToken();
+      if (!refreshToken) {
+        tokenStorage.clearAuthStorage();
+        if (typeof onUnauthorizedCallback === 'function') {
+          onUnauthorizedCallback();
+        }
+        return Promise.reject(error);
+      }
+
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -87,26 +96,28 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // Refresh token is automatically sent via secure HttpOnly cookie
         const refreshResponse = await axios.post(
           `${getApiBaseUrl()}/api/v1/auth/refresh`,
-          {},
+          { refreshToken },
           { withCredentials: true }
         );
 
-        const newAccessToken = refreshResponse.data?.data?.tokens?.accessToken;
+        const tokens = refreshResponse.data?.data?.tokens;
+        const newAccessToken = tokens?.accessToken;
+        const newRefreshToken = tokens?.refreshToken || refreshToken;
+
         if (!newAccessToken) {
           throw new Error('No access token returned from refresh');
         }
 
-        setAccessToken(newAccessToken);
+        tokenStorage.setTokens(newAccessToken, newRefreshToken);
         processQueue(null, newAccessToken);
 
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return api(originalRequest);
       } catch (refreshErr) {
         processQueue(refreshErr, null);
-        clearAccessToken();
+        tokenStorage.clearAuthStorage();
         if (typeof onUnauthorizedCallback === 'function') {
           onUnauthorizedCallback();
         }
