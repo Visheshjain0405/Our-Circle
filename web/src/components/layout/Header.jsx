@@ -26,7 +26,7 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-circle-background/95 backdrop-blur-md border-b border-circle-border-subtle/40 pt-[env(safe-area-inset-top,0px)]">
+    <header className="sticky top-0 z-30 bg-circle-background/95 backdrop-blur-md border-b border-circle-border-subtle/40 pt-[env(safe-area-inset-top,0px)] shrink-0">
       <div className="max-w-md mx-auto px-4 h-16 flex items-center justify-between">
         {showBack ? (
           <div className="flex items-center gap-3">

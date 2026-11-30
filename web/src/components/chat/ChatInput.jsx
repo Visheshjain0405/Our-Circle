@@ -107,7 +107,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="bg-white border-t border-circle-border-subtle p-3 shadow-nav relative">
+    <div className="bg-white border-t border-circle-border-subtle p-3 shadow-nav relative shrink-0 z-30">
       {errorMessage && (
         <div className="mb-2 p-2 rounded-xl bg-red-50 border border-red-100 flex items-center justify-between text-xs text-red-600">
           <div className="flex items-center gap-1.5">
